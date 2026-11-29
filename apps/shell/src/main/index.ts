@@ -161,6 +161,7 @@ import {
   startGenofficeLogin,
   watchGskApiKey,
 } from '@genoffice/ai-search'
+import { localOnly } from '@genoffice/ai-provider' // local-only
 
 import {
   buildDocsMenu,
@@ -856,6 +857,7 @@ function recordStarPromptDocOpen(): void {
 let cachedGithubStars: number | null = null
 
 async function fetchGithubStars(): Promise<number | null> {
+  if (localOnly()) return null // local-only: no GitHub star count
   if (cachedGithubStars !== null) return cachedGithubStars
   try {
     const response = await fetch('https://api.github.com/repos/genspark-ai/genoffice', {

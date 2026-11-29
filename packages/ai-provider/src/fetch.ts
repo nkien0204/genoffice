@@ -9,6 +9,7 @@
  */
 
 import { nativeAdmission } from './native-admission'
+import { assertLoopbackUrl } from './local-only'
 
 type FetchLike = (url: string, init?: RequestInit) => Promise<Response>
 
@@ -57,6 +58,7 @@ function isBlockPage(response: Response): boolean {
 }
 
 export async function aiFetch(url: string, rawInit: RequestInit): Promise<Response> {
+  assertLoopbackUrl(url) // local-only: AI requests reach this machine only
   const init = await nativeAdmission.prepare(url, withUserAgent(rawInit), (u, i) => fetch(u, i))
   const signal = init.signal as AbortSignal | null | undefined
   let response: Response

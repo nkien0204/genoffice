@@ -18,6 +18,7 @@ import {
 } from './shared'
 import { gskImageSearch, gskWebSearch, hasGskAuth } from './gsk'
 import { parallelMcpSearch } from './parallel-mcp'
+import { localOnly, LOCAL_ONLY_SEARCH_MESSAGE } from '@genoffice/ai-provider'
 
 export type { ImageSearchResult, WebSearchResult } from './shared'
 export * from './gsk'
@@ -496,6 +497,8 @@ export async function webSearch(
   maxResults = 6,
   options: boolean | SearchOptions = true,
 ): Promise<WebSearchResponse> {
+  // local-only: no web search backends
+  if (localOnly()) return { results: [], method: 'error', error: LOCAL_ONLY_SEARCH_MESSAGE }
   const o = normalizeOptions(options)
   const { query: q, max } = normalizeSearchArgs(query, maxResults, 6)
   // useGsk=false: the user turned Genspark cloud tools off or picked their own
@@ -556,6 +559,8 @@ export async function imageSearch(
   method: string
   error?: string
 }> {
+  // local-only: no image search backends
+  if (localOnly()) return { images: [], method: 'error', error: LOCAL_ONLY_SEARCH_MESSAGE }
   const o = normalizeOptions(options)
   const { query: q, max } = normalizeSearchArgs(query, maxResults, 8)
   if (o.useGsk && hasGskAuth()) {

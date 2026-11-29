@@ -1,0 +1,36 @@
+/* Local-only fork: hides every AI and Genspark cloud surface in the editors and
+ * the home screen. The code behind them stays, for a later local-model setup.
+ * tokens.css imports this file, and every renderer loads tokens.css; delete
+ * that @import line to bring the AI surfaces back. See docs/local-only-fork.md.
+ */
+
+/* AI side panel, its collapsed rail and its dock */
+.ai-dock,
+.copilot,
+.ai-rail,
+/* ribbon AI buttons and the AI group they sit in */
+.ai-entry,
+button:has(.ai-feature-icon),
+.ribbon-group:has(> .ribbon-group-items > .ai-entry),
+/* slides' inline Ask AI popover and the AI bar above the slide */
+.ai-ask-trigger,
+.ai-ask-pop,
+.stage-ai-bar,
+/* "Name with AI" in the title bars */
+.qa-name-with-ai,
+/* right-click menu items marked as AI */
+.ctx-item:has(> .copilot-badge),
+/* shell: Settings account shortcut, the GitHub star prompt, elements tagged in markup */
+.set-nav-account,
+.star-prompt,
+[data-local-only='ai'],
+/* the fields under a tagged Settings heading, up to the next heading */
+h4[data-local-only='ai'] ~ :not(h4):not(h4[data-local-only='ai'] ~ h4 ~ *) {
+  display: none !important;
+}
+
+/* Sheets keeps a grid column for the AI panel; with the panel gone the sheet
+ * takes the whole width */
+.sheet-body {
+  grid-template-columns: minmax(0, 1fr) !important;
+}

@@ -13,6 +13,7 @@ import {
   type StreamCallbacks,
 } from './protocols/shared'
 import { createStreamWatchdog } from './watchdog'
+import { localOnly, LOCAL_ONLY_CLI_MESSAGE, LocalOnlyError } from './local-only'
 
 interface CodexAppServerTurn {
   text: string
@@ -376,6 +377,7 @@ class CodexAppServerClient {
     readonly cliPath: string,
     private readonly onClose: () => void,
   ) {
+    if (localOnly()) throw new LocalOnlyError(LOCAL_ONLY_CLI_MESSAGE) // local-only: no Codex CLI
     this.child = spawn(cliPath, codexAppServerLaunchArgs(), {
       env: codexChildEnv(cliPath),
       stdio: ['pipe', 'pipe', 'pipe'],

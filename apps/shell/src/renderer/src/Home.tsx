@@ -3496,6 +3496,7 @@ export function Home() {
             <span className="nav-count">{navCounts.starred}</span>
           </button>
           <button
+            data-local-only="ai"
             className={`nav-item${activeNav === 'ask' ? ' active' : ''}`}
             aria-current={activeNav === 'ask' ? 'page' : undefined}
             onClick={() => {

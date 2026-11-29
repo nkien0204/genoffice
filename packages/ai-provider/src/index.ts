@@ -128,3 +128,5 @@ export {
   createStreamWatchdog,
 } from './watchdog'
 export type { StreamWatchdog } from './watchdog'
+// local-only: fork switches for the gated features (docs/local-only-fork.md)
+export * from './local-only'
