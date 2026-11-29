@@ -30,6 +30,7 @@
 
 /** The endpoint list lives in the shared settings contract: this file used to
     keep its own copy of the union, and adding a route meant editing both. */
+import { assertLoopbackUrl } from '@genoffice/ai-provider'
 import { isCloudflareEndpoint, type DecisionEndpoint } from '../../shared/home-api'
 
 export interface DecisionCallOptions {
@@ -411,6 +412,7 @@ export function validate(raw: unknown, count: number, endpoint: DecisionEndpoint
 }
 
 export const fetchTransport: JevTransport = async (url, body, key, signal, auth = 'bearer') => {
+  assertLoopbackUrl(url) // local-only: reranking only on a local server
   const headers: Record<string, string> = { 'Content-Type': 'application/json' }
   // local and unauthenticated servers reject or ignore the header; empty key = none
   if (key.trim()) {

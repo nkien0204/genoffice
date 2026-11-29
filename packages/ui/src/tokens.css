@@ -1,3 +1,6 @@
+/* local-only: hides AI surfaces (docs/local-only-fork.md) */
+@import './local-only.css';
+
 /* GenOffice design tokens — the single source of truth for UI chrome colors.
  * Theme switching: light defaults in :root, [data-theme='dark'] overrides,
  * prefers-color-scheme fallback for system mode (no data-theme attribute).

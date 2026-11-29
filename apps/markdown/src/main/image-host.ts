@@ -5,6 +5,7 @@
 // SM.MS, GitHub — and all run in the main process, so no renderer CORS
 // applies and the credentials never enter a web context.
 import { createHash, createHmac } from 'node:crypto'
+import { LOCAL_ONLY_UPLOAD_MESSAGE, localOnly } from '@genoffice/ai-provider'
 import type { ImageHostConfig, ImageUploadResult, ImageHostKind } from '../shared/ipc'
 
 const UPLOAD_TIMEOUT_MS = 20_000
@@ -69,6 +70,7 @@ export function normalizeImageHostConfig(raw: unknown): ImageHostConfig | null {
 }
 
 export function isImageHostUsable(config: ImageHostConfig | null | undefined): boolean {
+  if (localOnly()) return false // local-only: pasted images stay in local files
   return normalizeImageHostConfig(config) !== null
 }
 
@@ -287,6 +289,7 @@ export async function uploadImageToHost(
   config: ImageHostConfig | null,
   input: { bytes: Buffer; ext: string; fetchImpl?: FetchLike; now?: Date },
 ): Promise<ImageUploadResult> {
+  if (localOnly()) return { ok: false, error: LOCAL_ONLY_UPLOAD_MESSAGE } // local-only: no image hosting
   const normalized = normalizeImageHostConfig(config)
   if (!normalized) return { ok: false, error: 'no usable image host configured' }
   if (input.bytes.length === 0) return { ok: false, error: 'empty image' }

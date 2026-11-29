@@ -12,6 +12,7 @@
 
 import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
+import { localOnly } from '@genoffice/ai-provider'
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { asRecord, gskProxyUrl } from './shared'
@@ -435,6 +436,7 @@ let activeLogin: { cancel: () => void } | null = null
  * opens `url` in the system browser. Returns whether the flow was started.
  */
 export function startGenofficeLogin(onEvent?: (progress: GskLoginProgress) => void): boolean {
+  if (localOnly()) return false // local-only: no Genspark sign-in
   activeLogin?.cancel()
   const emit = onEvent ?? (() => {})
   const controller = new AbortController()

@@ -16,6 +16,7 @@ import { existsSync, mkdirSync, unwatchFile, watchFile, writeFileSync } from 'no
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { createRequire } from 'node:module'
+import { localOnly } from '@genoffice/ai-provider'
 import {
   asRecord,
   firstItem,
@@ -44,6 +45,7 @@ let cachedEntry: string | null | undefined
 
 /** JS entry of @genspark/cli (null if not found). Can be overridden via GSK_CLI_PATH. */
 export function resolveGskEntry(): string | null {
+  if (localOnly()) return null // local-only: never spawn the Genspark CLI
   if (process.env.GSK_CLI_PATH) return process.env.GSK_CLI_PATH
   if (cachedEntry !== undefined) return cachedEntry
   try {
@@ -92,6 +94,7 @@ function electronCompatArgs(): string[] {
  * and must not silently undo GenOffice sign-out.
  */
 export function gskApiKey(): string {
+  if (localOnly()) return '' // local-only: no Genspark key, so no Genspark AI, search or cloud projects
   const env = process.env.GSK_API_KEY
   if (env && !rejectedKeys.has(env)) return env
   const own = genofficeApiKey()

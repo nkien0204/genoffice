@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
+import { packagedProfileDirName } from '@genoffice/ai-provider'
 import { realizedPath } from './fs'
 import { CliError, EXIT } from './result'
 
@@ -16,7 +17,7 @@ export function genofficeUserDataDir(env: NodeJS.ProcessEnv): string {
       : process.platform === 'win32'
         ? env.APPDATA || join(home, 'AppData', 'Roaming')
         : env.XDG_CONFIG_HOME || join(home, '.config')
-  return join(base, 'GenOffice')
+  return join(base, packagedProfileDirName()) // local-only: the fork's own profile folder
 }
 
 /**

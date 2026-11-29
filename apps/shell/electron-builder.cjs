@@ -54,6 +54,22 @@ const fontCdnUrl = normalizeHttpsBaseUrl(
   process.env.GENOFFICE_FONT_CDN_URL,
 )
 
+// local-only: never bake an update feed, analytics keys or a font CDN into
+// this fork's installers (docs/local-only-fork.md)
+{
+  const baked = [
+    'GENOFFICE_UPDATE_URL',
+    'GENOFFICE_GA4_MEASUREMENT_ID',
+    'GENOFFICE_GA4_API_SECRET',
+    'GENOFFICE_FONT_CDN_URL',
+  ].filter((name) => (process.env[name] ?? '').trim() !== '')
+  if (baked.length > 0) {
+    throw new Error(
+      `local-only build: unset ${baked.join(', ')} (and remove them from apps/shell/electron-builder.env)`,
+    )
+  }
+}
+
 // GENOFFICE_MAC_X64=1 — opt into packaging the Intel (x64) dmg/zip alongside
 // arm64. Off by default: Intel packages must only ever ship signed with the
 // company certificate (planned dual-track pipeline), so the current release
@@ -583,7 +599,8 @@ const FILE_ASSOCIATIONS = [
 ]
 
 const config = {
-  appId: 'com.genoffice.app',
+  // local-only: own bundle id, so the fork never shares an identity with GenOffice
+  appId: 'com.genoffice.local',
   productName: 'GenOffice',
   // Resolved from the installed electron package so dependency bumps can
   // never leave a stale hard-coded pin behind (packaging would silently ship

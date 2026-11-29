@@ -104,6 +104,17 @@ jobs:
           fi
           npm run check:docs-commands
 
+      # local-only: a new network host in source changes must be reviewed
+      # (docs/local-only-fork.md); the runtime egress guard blocks it regardless.
+      - name: Check no new network hosts
+        env:
+          FORMAT_BASE_REF: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            FORMAT_BASE_REF=$(git rev-parse HEAD^1)
+          fi
+          npm run check:no-egress
+
       # Inline text-layout decisions (script tests, face predicates, CJK ranges,
       # compat reads) stay in apps/docs/src/renderer/text-layout/, not in the emitters.
       - name: Check inline text-layout rules

@@ -1,6 +1,6 @@
 # Local-only fork: overview and plan
 
-Status: Phase 1 (egress guard) done; Phases 2 to 4 not started (2026-11-22).
+Status: Phases 1 to 3 done; Phase 4 (final verification) open (2026-11-29).
 
 This fork of [genspark-ai/genoffice](https://github.com/genspark-ai/genoffice)
 must never send documents, settings, credentials or usage data off the
@@ -81,7 +81,7 @@ to leave the machine:
 cat "$HOME/Library/Application Support/GenOffice-Dev/egress-blocked.log"
 ```
 
-The packaged app writes to `GenOffice` instead of `GenOffice-Dev`.
+The packaged app writes to `GenOffice-Local` instead of `GenOffice-Dev`.
 
 Run the checks:
 
@@ -233,49 +233,97 @@ Known gaps, left for later phases:
   i18n shards.
 - On Linux, Chromium cannot download spellcheck dictionaries any more.
 
-### Phase 2: disable at the seams (2 days)
+### Phase 2: disable at the seams (done)
 
-Gate, do not delete. Each edit is a one-line check of a flag from
-`packages/ui/src/local-only.ts` (renderers) or the main-process allowlist,
-marked `// local-only:`.
+Gated, not deleted. Each gate reads `localOnly()` from
+`packages/ai-provider/src/local-only.ts` (the shell renderer keeps its own
+copy in `apps/shell/src/renderer/src/local-only.ts`, since it cannot load that
+package). `localOnly()` is always on in the app. Under Vitest it is off unless
+a test sets `GENOFFICE_TEST_LOCAL_ONLY=1`, so upstream's own tests, which stub
+`fetch` and call cloud URLs, keep passing; the Phase 1 egress guard does not
+read it and blocks in every environment.
 
-1. **Hide AI panels.** Add `AI_PANELS_ENABLED = false` to
-   `packages/ui/src/local-only.ts`. Gate the panel mount and the
-   `AiPanelSideButton` in each app: `apps/docs/src/renderer/ai/AiPanel.tsx`,
-   `apps/sheets/src/renderer/ai/AiChatPanel.tsx`, and the `AiPanel.tsx` in
-   `slides`, `pdf`, `markdown` and `html`. Hide AI entries in the Docs command
-   table and ribbon through the existing `unavailable-entries.ts` mechanism,
-   and hide Ask AI on the shell home screen.
-2. **AI providers, loopback only.** In `packages/ai-provider/src/registry.ts`
-   (or `ai-settings-guard.ts`), accept only custom OpenAI-compatible endpoints
-   whose host is loopback (Ollama, LM Studio, llama.cpp). Cloud providers stay
-   in the code but never appear in settings.
-3. **Genspark and cloud projects.** Make `hasGskAuth()` return false and skip
-   spawning the `gsk` CLI and Codex app server; return an empty snapshot from
-   `cloud-projects.ts`.
-4. **Web search.** Return no backends from `packages/ai-search/src/index.ts`,
-   so agent skills register no web or image search tools.
-5. **Small features.** Skip `fetchGithubStars`, the TypeSafe reranker in
-   `file-index/decider.ts`, and the Markdown image hosts in `image-host.ts`;
-   hide the GitHub and community menu items in
-   `packages/electron-utils/src/github-menu.ts`.
-6. **Updater and analytics.** Leave the code; it is already inert without the
-   build-time keys, and the guard blocks it if keys ever appear. Add an assert
-   in `electron-builder.cjs` that fails packaging when `GENOFFICE_UPDATE_URL`
-   or GA4 variables are set.
+| Feature                                                                                                                                                                                                             | Gate                                                                                                                                                   | Where                                                                                                                                                                   |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| AI panels, rails, ribbon AI buttons, Slides AI bar and Ask AI popover, "Name with AI", AI right-click items, home Ask AI, Settings "AI assistant" block, GitHub star prompt; Sheets regains the panel's grid column | Hidden by `packages/ui/src/local-only.css`                                                                                                             | `@import` at the top of `packages/ui/src/tokens.css`; `data-local-only="ai"` on the home Ask AI nav item (`Home.tsx`) and the Settings AI heading (`SettingsModal.tsx`) |
+| Settings: Account, AI model, AI media                                                                                                                                                                               | Sections filtered out; a request for one opens General                                                                                                 | `SettingsModal.tsx`                                                                                                                                                     |
+| Cloud AI providers                                                                                                                                                                                                  | `aiFetch` refuses non-loopback URLs (local models such as Ollama or LM Studio still work)                                                              | `packages/ai-provider/src/fetch.ts`                                                                                                                                     |
+| Codex CLI provider                                                                                                                                                                                                  | Never spawned                                                                                                                                          | `packages/ai-provider/src/codex-app-server.ts`                                                                                                                          |
+| Genspark key, `gsk` CLI, sign-in, cloud projects                                                                                                                                                                    | `gskApiKey()` returns `''`, `resolveGskEntry()` returns `null`, `startGenofficeLogin()` returns `false`; cloud projects need a key, so they stay empty | `packages/ai-search/src/gsk.ts`, `genoffice-auth.ts`                                                                                                                    |
+| Web and image search                                                                                                                                                                                                | `webSearch` / `imageSearch` return no results                                                                                                          | `packages/ai-search/src/index.ts`                                                                                                                                       |
+| Search reranking (TypeSafe Jev)                                                                                                                                                                                     | The network transport refuses non-loopback URLs                                                                                                        | `apps/shell/src/main/file-index/decider.ts`                                                                                                                             |
+| Markdown image hosting                                                                                                                                                                                              | No usable host; uploads refused                                                                                                                        | `apps/markdown/src/main/image-host.ts`                                                                                                                                  |
+| GitHub star count                                                                                                                                                                                                   | Never fetched                                                                                                                                          | `apps/shell/src/main/index.ts`                                                                                                                                          |
+| Update feed, analytics, font CDN                                                                                                                                                                                    | Packaging throws if `GENOFFICE_UPDATE_URL`, `GENOFFICE_GA4_*` or `GENOFFICE_FONT_CDN_URL` is set                                                       | `apps/shell/electron-builder.cjs`                                                                                                                                       |
 
-Record the seam count here once done: `git grep -c "local-only:"` = _TBD_.
+The GitHub and community menu links stay: Phase 1 already asks before any
+web link opens. Slide fonts only ever downloaded from `GENOFFICE_FONT_CDN_URL`,
+which packaging now refuses.
 
-### Phase 3: harden the build (1 day)
+To bring the AI panels back for a local model, delete the `@import` line in
+`tokens.css` and the `data-local-only="ai"` attribute; the loopback-only
+`aiFetch` gate stays.
 
-1. Add `tools/check-no-egress.mjs` and an npm script `check:no-egress`; add it
-   to CI next to the other `check:*` gates. Allowlist: OOXML and W3C schema
-   URIs, loopback, documentation links in comments.
-2. Change the app id, product name and userData folder in
-   `electron-builder.cjs` and `apps/shell/src/main`, so the fork never shares
-   settings or stored keys with an official GenOffice install.
-3. On first launch, delete stored cloud credentials (Genspark, provider keys)
-   found in the settings store.
+Upstream files touched after Phase 3: 15 marked `local-only`, plus the
+`check:no-egress` script line in the root `package.json` (JSON has no
+comments). After an upstream merge, check that the list still has 15 files:
+
+```bash
+git grep -l "local-only" -- apps packages .github ':!*local-only*' ':!*/tests/*'
+```
+
+Tests: `packages/ai-provider/tests/local-only.test.ts`,
+`packages/ai-search/tests/local-only.test.ts`,
+`apps/markdown/tests/local-only.test.ts`,
+`apps/shell/tests/local-only-gates.test.ts`, and the end-to-end check
+`e2e/local-only-ai-hidden.spec.ts` (all six editors, home and Settings; run
+after `npm run build:all`):
+
+```bash
+npx playwright test --config e2e/playwright.config.ts e2e/local-only-ai-hidden.spec.ts
+```
+
+### Phase 3: harden the build (done)
+
+1. **Own profile and identity.** The packaged app keeps its profile in
+   `GenOffice-Local` (`~/Library/Application Support/GenOffice-Local` on
+   macOS), set in `apps/shell/src/main/local-only/install.ts` before anything
+   else runs, and its bundle id is `com.genoffice.local`
+   (`electron-builder.cjs`). It never reads the settings, stored keys or
+   single-instance lock of an official install. The `genoffice` CLI looks for
+   the same folder (`packages/cli/src/gui.ts`, from `packagedProfileDirName()`
+   in `packages/ai-provider/src/local-only.ts`; a test pins the two names
+   together). The app and its binary are still called GenOffice, so the CLI
+   finds the installed app unchanged; an official GenOffice.app in the same
+   folder would be replaced by this one. Unpacked runs keep `GenOffice-Dev`.
+2. **Stored credentials removed on every launch.**
+   `apps/shell/src/main/local-only/credential-scrub.ts` rewrites
+   `ai-settings.json`, `app-settings.json` and `markdown-settings.json` in the
+   profile without cloud provider, search, media, reranker and image-host
+   keys; keys of an endpoint whose base URL is on this machine are kept.
+   `~/.genoffice/auth.json` (the Genspark sign-in) is not touched: it is
+   shared with other installs and the CLI, and this build never reads it.
+   Delete it yourself if no other app needs it.
+3. **Tripwire.** `npm run check:no-egress` (`tools/check-no-egress.mjs`, also
+   a CI step) reports network hosts that added source lines introduce and the
+   base tree never had. Comment lines and inert hosts (XML namespaces,
+   `example.*`, `.invalid`, `.test`) are ignored; a reviewed safe host goes in
+   `tools/no-egress-allowlist.json` with a reason. After an upstream merge:
+
+```bash
+npm run check:no-egress -- --base main
+```
+
+`--list` prints every host the source references today (57 at the time of
+writing), which is the audit starting point.
+
+Verified on the packaged macOS build (bundle id `com.genoffice.local`): it
+started alongside a running official install without touching its profile,
+removed a seeded cloud key while keeping a loopback endpoint's key, published
+its control endpoint in `GenOffice-Local`, and `genoffice open` reached it.
+
+Not changed: the Flatpak manifest (`packaging/flatpak/`) still uses
+`com.genoffice.app`.
 
 ### Phase 4: verify and package (half a day)
 

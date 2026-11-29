@@ -62,6 +62,7 @@ import { ProviderLogo } from './provider-logos'
 import { IntegrationsPane, skillUpdateDue } from './IntegrationsPane'
 import { FoundSkills } from './FoundSkills'
 import { CountUp, useSlidingIndicator } from './settings-fx'
+import { isHiddenSection, localOnlySection } from './local-only' // local-only
 import {
   MEASUREMENT_UNITS,
   isMeasurementUnit,
@@ -202,7 +203,7 @@ function CustomFontSizeInput({
 export type SectionId =
   'account' | 'aiModel' | 'aiMedia' | 'general' | 'integrations' | 'skills' | 'about'
 
-const SECTIONS: readonly { id: SectionId; labelKey: StringKey }[] = [
+const ALL_SECTIONS: readonly { id: SectionId; labelKey: StringKey }[] = [
   { id: 'account', labelKey: 'setSecAccount' },
   { id: 'aiModel', labelKey: 'setSecAiModel' },
   { id: 'aiMedia', labelKey: 'setSecAiMedia' },
@@ -211,6 +212,8 @@ const SECTIONS: readonly { id: SectionId; labelKey: StringKey }[] = [
   { id: 'skills', labelKey: 'setSecSkills' },
   { id: 'about', labelKey: 'setSecAbout' },
 ]
+// local-only: no account or AI sections
+const SECTIONS = ALL_SECTIONS.filter((s) => !isHiddenSection(s.id))
 
 function SectionIcon({ id }: { id: SectionId }) {
   if (id === 'aiModel') {
@@ -1833,11 +1836,12 @@ export function SettingsModal({
   target,
 }: SettingsModalProps) {
   const { lang, setLang, t } = useI18n()
-  const [section, setSection] = useState<SectionId>(target?.section ?? 'account')
+  // local-only: a hidden section falls back to General
+  const [section, setSection] = useState<SectionId>(localOnlySection(target?.section ?? 'account'))
   const navRef = useRef<HTMLElement | null>(null)
   const navPill = useSlidingIndicator(navRef, '.set-nav-item.active', section)
   useEffect(() => {
-    if (target) setSection(target.section)
+    if (target) setSection(localOnlySection(target.section)) // local-only
   }, [target])
   const [theme, setTheme] = useState<UiTheme>('system')
   const [docTheme, setDocTheme] = useState<DocTheme>('follow')
@@ -2228,7 +2232,9 @@ export function SettingsModal({
                     onPick={(v) => applyMeasurementUnit(isMeasurementUnit(v) ? v : null)}
                   />
                 </div>
-                <h4 className="set-pane-subtitle">{t('setGrpAi')}</h4>
+                <h4 className="set-pane-subtitle" data-local-only="ai">
+                  {t('setGrpAi')}
+                </h4>
                 <div className="set-field">
                   <div className="set-field-text">
                     <label className="set-field-label">{t('setAiPanelSide')}</label>
