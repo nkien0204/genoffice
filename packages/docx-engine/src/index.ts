@@ -65,6 +65,7 @@ export {
   type RasterMime,
 } from './media-reduce'
 export { tiffToDataUrlAsync } from './tiff'
+export { pictureCropOf, type PictureCrop } from './picture-crop'
 export {
   KCM_ALT,
   KCM_COMMAND,
@@ -76,9 +77,12 @@ export {
 } from './key-customizations'
 export { setAltChunkHtmlConverter, type AltChunkHtmlConverter } from './alt-chunk'
 export { tocLevelOf } from './parse-fields'
+export { readEquationNumberField } from './equation-number-fields'
 export {
+  bookmarkNamesOf,
   EMPTY_EA_THEME_FONT,
   mergeStyleBorders,
+  rawPPrOf,
   shdPatternDisplay,
   themeLangEaSlotFont,
 } from './parse-props'
@@ -163,6 +167,8 @@ export {
   applyImageZOrder,
   applyShapeWrapAt,
   applyShapeZOrderAt,
+  moveShapeAnchorAt,
+  type ShapeAnchorMove,
   type ShapeDrawingLocation,
   buildAnchoredTextboxParagraphXml,
   buildShapeParagraphXml,
@@ -214,6 +220,7 @@ export {
   patchTableCellTexts,
   patchTextboxHeights,
   patchTextboxParas,
+  textboxParaTexts,
   patchTextboxSizes,
   patchShapeStyles,
   type ShapeStylePatch,
@@ -464,15 +471,21 @@ export {
   applyTrackedChangesXml,
   cleanMoveRangeMarkers,
   countTrackedChangesXml,
+  dropStoryOwnedRecords,
   readPropChangeXml,
+  readTrackedChangeRecords,
   resolvePropChangeXml,
   type PropChangeRecord,
   type RevisionResolution,
   type RevisionXmlFilter,
   type RevisionXmlMode,
+  type CellParagraphPropertiesPatch,
   type RevisionXmlResult,
   type RevisionXmlType,
+  type TrackedChangeRecord,
+  liveTextOfDeletedBlock,
 } from './revision-xml'
+export { findReplaceStoryXml, type StoryFindReplaceResult } from './story-find-replace'
 export {
   resolveParagraphProps,
   resolveCtxOf,
@@ -506,7 +519,11 @@ export {
   type CompareSummary,
   type TextCompareIgnore,
 } from './compare'
-export { labelUnattributedRevisions, labelUnattributedRevisionsXml } from './revision-label'
+export {
+  hasTrackedRevisions,
+  labelUnattributedRevisions,
+  labelUnattributedRevisionsXml,
+} from './revision-label'
 export { keepsHangulKanaSingle } from './parse-block-passes'
 export {
   charClass,
@@ -545,7 +562,9 @@ export {
   LINK_FIELD_RE,
   blockLinkFields,
   breakBlockLinkField,
+  applyLinkFieldEdits,
   editBlockLinkField,
+  editedBlockLinkFields,
   includeTextInstruction,
   isWordDocumentLink,
   LINK_SOURCE_PREFIX,
@@ -558,6 +577,8 @@ export {
   withLinkSource,
   withPictureLink,
   type BlockLinkField,
+  type LinkFieldEdit,
+  type LinkFieldEdits,
   type LinkFieldInfo,
   type LinkFieldKind,
 } from './link-fields'

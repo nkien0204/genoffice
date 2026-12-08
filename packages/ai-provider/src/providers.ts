@@ -69,7 +69,7 @@ export const AI_PROVIDERS: AiProviderMeta[] = [
       'gpt-5.6-luna',
       DEEPSEEK_V41_FLASH,
     ],
-    defaultModel: 'claude-opus-5-5',
+    defaultModel: DEEPSEEK_V41_FLASH,
     keyPlaceholder: 'Not required - sign in to Genspark',
   },
   {
@@ -149,6 +149,8 @@ export const AI_PROVIDERS: AiProviderMeta[] = [
     // left OpenAI's models page.
     models: [
       'gpt-6.1-terra',
+      'gpt-6.2-sol',
+      'gpt-6.2-astra',
       'gpt-6.1-sol',
       'gpt-6-astra',
       'gpt-6-sol',
@@ -642,8 +644,8 @@ const RETIRED_MODELS: Partial<Record<AiProviderId, Record<string, string>>> = {
     [DEEPSEEK_V41_FLASH]: 'deepseek-flash',
   },
   // proxy stopped serving bare gpt-5.6 (400) and removed the gemini route
-  // entirely (405), verified 2026-08-31; gemini selections fall back to the
-  // provider default since no gemini id is served at all
+  // entirely (405), verified 2026-08-31; gemini selections fall back to
+  // Opus, the provider default of that day, since no gemini id is served at all
   // 5-Turbo left the Z.ai price card late 2026-08; 5.3 Flash is the cheap tier now
   glm: { 'glm-5-turbo': 'glm-5.3-flash' },
   genspark: {
